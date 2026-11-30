@@ -1,0 +1,44 @@
+name: ps4-build
+
+# Compiles the PS4 host with the Open Orbis toolchain and uploads the staging tree
+# (eboot.elf + app data). Nothing here is tested on a console: it only proves the
+# tree compiles and links. See docs/PS4.md.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["ps5-react/native/ps4/**", "ps5-react/tools/build_ps4.py", "packaging/build-ps4.sh", ".github/workflows/ps4-build.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build python3-venv zlib1g-dev pkg-config
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check -r ps5-react/requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Install the Open Orbis toolchain
+        run: |
+          gh release download v0.5.4 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p toolchain-llvm-18.tar.gz -D "$RUNNER_TEMP"
+          mkdir -p "$HOME/oo" && tar -xzf "$RUNNER_TEMP/toolchain-llvm-18.tar.gz" -C "$HOME/oo"
+          ls "$HOME/oo"
+          echo "OO_PS4_TOOLCHAIN=$(find "$HOME/oo" -maxdepth 2 -name bin -type d -printf '%h\n' | head -1)" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Build
+        run: bash packaging/build-ps4.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-ps4-staging
+          path: ps5-react/dist/
+          if-no-files-found: error
