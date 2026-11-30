@@ -82,7 +82,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag=$(gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName)
+          # No published release yet (the PS4 port has none): there is nothing to diff against,
+          # so skip quietly instead of failing every night. "Publish it" handles the missing file.
+          if ! tag=$(gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName 2>/dev/null); then
+            echo "no published release yet: skipping the catalog update"
+            exit 0
+          fi
           git fetch -q --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
           python -P tools/catalog-update.py --base "$tag" --version "${tag#v}" --out "$RUNNER_TEMP/catalog-update.json"
 
