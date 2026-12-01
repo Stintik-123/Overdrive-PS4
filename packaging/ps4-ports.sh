@@ -72,7 +72,7 @@ fi
 
 fetch zstd-1.5.6.tar.gz https://github.com/facebook/zstd/releases/download/v1.5.6/zstd-1.5.6.tar.gz
 extract zstd-1.5.6 zstd-1.5.6.tar.gz
-install_port zstd-1.5.6/build/cmake zstd -DZSTD_BUILD_PROGRAMS=OFF -DZSTD_BUILD_TESTS=OFF -DZSTD_MULTITHREAD_SUPPORT=OFF
+install_port zstd-1.5.6/build/cmake zstd -DZSTD_BUILD_SHARED=OFF -DZSTD_BUILD_STATIC=ON -DZSTD_BUILD_PROGRAMS=OFF -DZSTD_BUILD_TESTS=OFF -DZSTD_MULTITHREAD_SUPPORT=OFF
 
 fetch mbedtls-3.6.2.tar.gz https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.gz
 extract mbedtls-3.6.2 mbedtls-3.6.2.tar.gz
