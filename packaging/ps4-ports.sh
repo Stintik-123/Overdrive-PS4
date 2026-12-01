@@ -76,7 +76,7 @@ install_port zstd-1.5.6/build/cmake zstd -DZSTD_BUILD_SHARED=OFF -DZSTD_BUILD_ST
 
 fetch mbedtls-3.6.2.tar.bz2 https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.bz2
 extract mbedtls-3.6.2 mbedtls-3.6.2.tar.bz2
-install_port mbedtls-3.6.2 mbedtls -DENABLE_PROGRAMS=OFF -DENABLE_TESTING=OFF -DUSE_SHARED_MBEDTLS_LIBRARY=OFF -DUSE_STATIC_MBEDTLS_LIBRARY=ON
+install_port mbedtls-3.6.2 mbedtls -DENABLE_PROGRAMS=OFF -DENABLE_TESTING=OFF -DUSE_SHARED_MBEDTLS_LIBRARY=OFF -DUSE_STATIC_MBEDTLS_LIBRARY=ON -DCMAKE_C_FLAGS=-DMBEDTLS_NO_PLATFORM_ENTROPY
 
 fetch curl-8.11.1.tar.gz https://curl.se/download/curl-8.11.1.tar.gz
 extract curl-8.11.1 curl-8.11.1.tar.gz
