@@ -30,7 +30,7 @@ fetch() {
 extract() {
     local name="$1" archive="$2"
     if [ ! -d "$name" ]; then
-        tar -xzf "$archive"
+        tar -xf "$archive"
         test -d "$name" || { echo "error: archive $archive does not extract to $name" >&2; exit 1; }
     fi
 }
@@ -74,8 +74,8 @@ fetch zstd-1.5.6.tar.gz https://github.com/facebook/zstd/releases/download/v1.5.
 extract zstd-1.5.6 zstd-1.5.6.tar.gz
 install_port zstd-1.5.6/build/cmake zstd -DZSTD_BUILD_SHARED=OFF -DZSTD_BUILD_STATIC=ON -DZSTD_BUILD_PROGRAMS=OFF -DZSTD_BUILD_TESTS=OFF -DZSTD_MULTITHREAD_SUPPORT=OFF
 
-fetch mbedtls-3.6.2.tar.gz https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.gz
-extract mbedtls-3.6.2 mbedtls-3.6.2.tar.gz
+fetch mbedtls-3.6.2.tar.bz2 https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.bz2
+extract mbedtls-3.6.2 mbedtls-3.6.2.tar.bz2
 install_port mbedtls-3.6.2 mbedtls -DENABLE_PROGRAMS=OFF -DENABLE_TESTING=OFF -DUSE_SHARED_MBEDTLS_LIBRARY=OFF -DUSE_STATIC_MBEDTLS_LIBRARY=ON
 
 fetch curl-8.11.1.tar.gz https://curl.se/download/curl-8.11.1.tar.gz
