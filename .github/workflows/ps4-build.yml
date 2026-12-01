@@ -37,7 +37,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/oo
-          key: ps4-oo-${{ hashFiles('packaging/ps4-ports.sh') }}
+          key: ps4-oo-v1
+          restore-keys: ps4-oo-
       - name: Build the PS4 ports
         run: bash packaging/ps4-ports.sh
       - name: Cache the pinned sources
