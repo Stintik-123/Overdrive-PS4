@@ -78,7 +78,7 @@ fetch mbedtls-3.6.2.tar.gz https://github.com/Mbed-TLS/mbedtls/releases/download
 extract mbedtls-3.6.2 mbedtls-3.6.2.tar.gz
 install_port mbedtls-3.6.2 mbedtls -DENABLE_PROGRAMS=OFF -DENABLE_TESTING=OFF -DUSE_SHARED_MBEDTLS_LIBRARY=OFF -DUSE_STATIC_MBEDTLS_LIBRARY=ON
 
-fetch curl-8.11.1.tar.gz https://github.com/curl/curl/releases/download/curl-8_11_1/curl-8.11.1.tar.gz
+fetch curl-8.11.1.tar.gz https://curl.se/download/curl-8.11.1.tar.gz
 extract curl-8.11.1 curl-8.11.1.tar.gz
 install_port curl-8.11.1 curl -DCURL_USE_OPENSSL=OFF -DCURL_USE_MBEDTLS=ON \
     -DMBEDTLS_INCLUDE_DIRS="$toolchain/include" \
