@@ -61,6 +61,7 @@ install_port() {
 fetch zlib-1.3.1.tar.gz https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz
 extract zlib-1.3.1 zlib-1.3.1.tar.gz
 install_port zlib-1.3.1 zlib
+cp "$toolchain/lib/libzlibstatic.a" "$toolchain/lib/libz.a"
 
 fetch xz-5.6.3.tar.gz https://github.com/tukaani-project/xz/releases/download/v5.6.3/xz-5.6.3.tar.gz
 extract xz-5.6.3 xz-5.6.3.tar.gz
