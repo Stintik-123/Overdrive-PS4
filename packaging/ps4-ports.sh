@@ -99,7 +99,12 @@ install_port curl-8.11.1 curl -DCURL_USE_OPENSSL=OFF -DCURL_USE_MBEDTLS=ON \
 fetch libarchive-3.7.7.tar.gz https://github.com/libarchive/libarchive/releases/download/v3.7.7/libarchive-3.7.7.tar.gz
 extract libarchive-3.7.7 libarchive-3.7.7.tar.gz
 sed -i 's/CHECK_LIBRARY_EXISTS(md "MD5Init" "" LIBMD_FOUND)/SET(LIBMD_FOUND FALSE)/' libarchive-3.7.7/CMakeLists.txt
-sed -i 's/CHECK_FUNCTION_EXISTS_GLIBC(arc4random_buf HAVE_ARC4RANDOM_BUF)/SET(HAVE_ARC4RANDOM_BUF FALSE)/' libarchive-3.7.7/CMakeLists.txt
+for pair in locale_charset:HAVE_LOCALE_CHARSET arc4random_buf:HAVE_ARC4RANDOM_BUF chflags:HAVE_CHFLAGS \
+    fchflags:HAVE_FCHFLAGS getvfsbyname:HAVE_GETVFSBYNAME lchflags:HAVE_LCHFLAGS \
+    readpassphrase:HAVE_READPASSPHRASE strncpy_s:HAVE_STRNCPY_S _fseeki64:HAVE__FSEEKI64 \
+    _get_timezone:HAVE__GET_TIMEZONE; do
+    sed -i "s/CHECK_FUNCTION_EXISTS_GLIBC(${pair%%:*} ${pair#*:})/SET(${pair#*:} FALSE)/" libarchive-3.7.7/CMakeLists.txt
+done
 install_port libarchive-3.7.7 libarchive -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF \
     -DENABLE_CAT=OFF -DENABLE_OPENSSL=OFF -DENABLE_XML2=OFF -DENABLE_EXPAT=OFF -DENABLE_ICONV=OFF \
     -DENABLE_ACL=OFF -DENABLE_ATTR=OFF -DENABLE_AUDIT=OFF -DENABLE_LZ4=OFF -DENABLE_NETTLE=OFF \
