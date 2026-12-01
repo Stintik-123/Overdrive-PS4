@@ -80,6 +80,7 @@ install_port mbedtls-3.6.2 mbedtls -DENABLE_PROGRAMS=OFF -DENABLE_TESTING=OFF -D
 
 fetch curl-8.11.1.tar.gz https://curl.se/download/curl-8.11.1.tar.gz
 extract curl-8.11.1 curl-8.11.1.tar.gz
+sed -i 's/#ifdef IP_BIND_ADDRESS_NO_PORT/#if defined(IP_BIND_ADDRESS_NO_PORT) \&\& defined(SOL_IP)/' curl-8.11.1/lib/cf-socket.c
 install_port curl-8.11.1 curl -DCURL_USE_OPENSSL=OFF -DCURL_USE_MBEDTLS=ON \
     -DMBEDTLS_INCLUDE_DIRS="$toolchain/include" \
     "-DMBEDTLS_LIBRARIES=$toolchain/lib/libmbedtls.a;$toolchain/lib/libmbedx509.a;$toolchain/lib/libmbedcrypto.a" \
