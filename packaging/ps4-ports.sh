@@ -59,7 +59,16 @@ install_port xz-5.6.3 xz -DXZ_TOOL_XZ=OFF -DXZ_TOOL_XZDEC=OFF -DXZ_TOOL_LZMADEC=
 
 fetch bzip2-1.0.8.tar.gz https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz
 extract bzip2-1.0.8 bzip2-1.0.8.tar.gz
-install_port bzip2-1.0.8 bzip2 -DENABLE_APP=OFF -DENABLE_TESTS=OFF -DENABLE_DOCS=OFF
+if [ ! -f "$toolchain/lib/libbz2.a" ]; then
+    cd bzip2-1.0.8
+    clang --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -isysroot "$toolchain" -isystem "$toolchain/include" \
+        -O2 -D_FILE_OFFSET_BITS=64 -c blocksort.c huffman.c crctable.c randtable.c compress.c decompress.c bzlib.c
+    llvm-ar rs libbz2.a *.o
+    cp libbz2.a "$toolchain/lib/libbz2.a"
+    cp bzlib.h "$toolchain/include/bzlib.h"
+    rm -f *.o
+    cd ..
+fi
 
 fetch zstd-1.5.6.tar.gz https://github.com/facebook/zstd/releases/download/v1.5.6/zstd-1.5.6.tar.gz
 extract zstd-1.5.6 zstd-1.5.6.tar.gz
