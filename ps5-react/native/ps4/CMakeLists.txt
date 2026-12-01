@@ -40,7 +40,7 @@ target_compile_definitions(sheenbidi PRIVATE SB_CONFIG_UNITY)
 target_compile_options(sheenbidi PRIVATE -w)
 target_include_directories(sheenbidi PUBLIC "${SB_ROOT}/Headers" PRIVATE "${SB_ROOT}/Source")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../ps5" runtime)
-add_executable(overdrive-ps4 host.cpp ../desktop/control.cpp ../desktop/network_platform.cpp
+add_executable(overdrive-ps4 host.cpp openssl_shim.cpp ../desktop/control.cpp ../desktop/network_platform.cpp
   ../desktop/video_decoder.cpp host_platform.cpp rar_worker_process.cpp package_installer.cpp browser_capture.cpp
   ../shared/network.cpp ../shared/network_api.cpp ../shared/archives.cpp ../shared/archive_writer.cpp
   ../shared/archive_preflight.cpp ../shared/rar5_password.cpp ../shared/archive_api.cpp ../shared/package_api.cpp
@@ -53,6 +53,7 @@ add_executable(overdrive-ps4 host.cpp ../desktop/control.cpp ../desktop/network_
   "${APP_LAYOUT}/bundle.generated.c")
 target_compile_features(overdrive-ps4 PRIVATE cxx_std_20)
 target_compile_options(overdrive-ps4 PRIVATE -Wall -Wextra)
+target_include_directories(overdrive-ps4 BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_include_directories(overdrive-ps4 PRIVATE ../shared ../desktop "${APP_GENERATED}" "${STB_IMAGE_DIR}" "${HUI_ROOT}/src" "${ER_ROOT}/engine/text" "${CURL_INCLUDE_DIR}" "${MBEDTLS_INCLUDE_DIR}" "${LIBARCHIVE_INCLUDE_DIR}")
 target_compile_definitions(overdrive-ps4 PRIVATE PS5_REACT_FONT_DIR="${APP_GENERATED}/fonts"
   PS5_REACT_WIDTH=${APP_LAYOUT_WIDTH} PS5_REACT_HEIGHT=${APP_LAYOUT_HEIGHT})

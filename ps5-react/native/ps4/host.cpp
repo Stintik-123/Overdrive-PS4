@@ -330,9 +330,11 @@ struct Host {
           if (code == button)
             action = repeats(mapped) ? hold(action_name(mapped), button) : action_name(mapped);
         }
-      } else if ((event.type == SDL_CONTROLLERTOUCHPADDOWN || event.type == SDL_CONTROLLERTOUCHPADMOTION ||
+      } else if constexpr (SDL_VERSION_ATLEAST(2, 0, 14)) {
+        if ((event.type == SDL_CONTROLLERTOUCHPADDOWN || event.type == SDL_CONTROLLERTOUCHPADMOTION ||
                   event.type == SDL_CONTROLLERTOUCHPADUP) && event.ctouchpad.touchpad == 0 && event.ctouchpad.finger == 0) {
         if (!touch(event.type != SDL_CONTROLLERTOUCHPADUP, event.ctouchpad.x, event.ctouchpad.y)) return false;
+        }
       } else if (event.type == SDL_CONTROLLERAXISMOTION) {
         const auto trigger = [&](bool& down, const char* name) {
           if (crossed(down, event.caxis.value / 32767.0f)) action = name;
@@ -355,7 +357,7 @@ struct Host {
     }
     if (!running) return true;
     GamepadState state = read_gamepad(controller);
-    for (std::uint32_t pressed = virtual_pad.merge(state, SDL_GetTicks64()), i = 0; pressed; pressed >>= 1, ++i) {
+    for (std::uint32_t pressed = virtual_pad.merge(state, SDL_GetTicks()), i = 0; pressed; pressed >>= 1, ++i) {
       const char* held = pressed & 1 ? VirtualPad::action(i) : nullptr;
       if (held && !dispatch(held)) return false;
     }
