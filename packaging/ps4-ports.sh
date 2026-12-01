@@ -98,6 +98,7 @@ install_port curl-8.11.1 curl -DCURL_USE_OPENSSL=OFF -DCURL_USE_MBEDTLS=ON \
 
 fetch libarchive-3.7.7.tar.gz https://github.com/libarchive/libarchive/releases/download/v3.7.7/libarchive-3.7.7.tar.gz
 extract libarchive-3.7.7 libarchive-3.7.7.tar.gz
+sed -i 's/CHECK_LIBRARY_EXISTS(md "MD5Init" "" LIBMD_FOUND)/SET(LIBMD_FOUND FALSE)/' libarchive-3.7.7/CMakeLists.txt
 install_port libarchive-3.7.7 libarchive -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF \
     -DENABLE_CAT=OFF -DENABLE_OPENSSL=OFF -DENABLE_XML2=OFF -DENABLE_EXPAT=OFF -DENABLE_ICONV=OFF \
     -DENABLE_ACL=OFF -DENABLE_ATTR=OFF -DENABLE_AUDIT=OFF -DENABLE_LZ4=OFF -DENABLE_NETTLE=OFF \
