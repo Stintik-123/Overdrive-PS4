@@ -9,7 +9,7 @@ fi
 toolchain="$(cd "$OO_PS4_TOOLCHAIN" && pwd)"
 toolchain_file="$root/ps5-react/native/ps4/toolchain-openorbis.cmake"
 work="${PS4_PORTS_BUILD:-$root/ps5-react/.build/ps4-ports}"
-version="ps4-ports-v1 (zlib 1.3.1, xz 5.6.3, bzip2 1.0.8, zstd 1.5.6, mbedtls 3.6.2, curl 8.11.1, SDL-PS4 c3b571b, libarchive 3.7.7)"
+version="ps4-ports-v2 (zlib 1.3.1, xz 5.6.3, bzip2 1.0.8, zstd 1.5.6, mbedtls 3.6.2, curl 8.11.1, libarchive 3.7.7; SDL2 ships with the toolchain)"
 sed -i 's/int ioctl(int, int, ...);/int ioctl(int, unsigned long, ...);/' "$toolchain/include/stropts.h"
 mkdir -p "$work"
 cat > "$work/kernel-stub.c" <<'EOF'
@@ -95,12 +95,6 @@ install_port curl-8.11.1 curl -DCURL_USE_OPENSSL=OFF -DCURL_USE_MBEDTLS=ON \
     "-DMBEDTLS_LIBRARIES=$toolchain/lib/libmbedtls.a;$toolchain/lib/libmbedx509.a;$toolchain/lib/libmbedcrypto.a" \
     -DCURL_USE_LIBPSL=OFF -DUSE_LIBSSH2=OFF -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON \
     -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DUSE_NGHTTP2=OFF -DENABLE_ARES=OFF
-
-if [ ! -d SDL-PS4 ]; then
-    git clone -b ps4 --depth 1 https://github.com/bucanero/SDL-PS4.git SDL-PS4
-    git -C SDL-PS4 reset --hard c3b571b78a7d97d70c621d149b464ad80310788a
-fi
-install_port SDL-PS4 sdl2 -DSDL_SHARED=OFF -DSDL_STATIC=ON
 
 fetch libarchive-3.7.7.tar.gz https://github.com/libarchive/libarchive/releases/download/v3.7.7/libarchive-3.7.7.tar.gz
 extract libarchive-3.7.7 libarchive-3.7.7.tar.gz

@@ -40,16 +40,17 @@ target_compile_definitions(sheenbidi PRIVATE SB_CONFIG_UNITY)
 target_compile_options(sheenbidi PRIVATE -w)
 target_include_directories(sheenbidi PUBLIC "${SB_ROOT}/Headers" PRIVATE "${SB_ROOT}/Source")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../ps5" runtime)
-add_executable(overdrive-ps4 ../desktop/host.cpp ../desktop/control.cpp ../desktop/network_platform.cpp
+add_executable(overdrive-ps4 host.cpp ../desktop/control.cpp ../desktop/network_platform.cpp
   ../desktop/video_decoder.cpp host_platform.cpp rar_worker_process.cpp package_installer.cpp browser_capture.cpp
   ../shared/network.cpp ../shared/network_api.cpp ../shared/archives.cpp ../shared/archive_writer.cpp
   ../shared/archive_preflight.cpp ../shared/rar5_password.cpp ../shared/archive_api.cpp ../shared/package_api.cpp
   ../shared/pkg_proxy.cpp ../shared/browser_capture_api.cpp ../shared/lan.cpp ../shared/lan_api.cpp
   ../shared/image_loader.cpp ../shared/image_api.cpp ../shared/sound_api.cpp ../shared/audio_sink.cpp
-  ../shared/audio_output_api.cpp ../shared/host_api.cpp ../shared/removals.cpp
-  "${HUI_ROOT}/src/audio/mixer.cpp" ../shared/gl_presenter.cpp ../shared/frame_stats.cpp ../shared/js_heap.cpp
+  ../shared/audio_output_api.cpp ../shared/host_api.cpp ../shared/removals.cpp ../shared/video_api.cpp
+  "${HUI_ROOT}/src/audio/mixer.cpp" ../shared/frame_stats.cpp ../shared/js_heap.cpp
   ../shared/js_profiler.cpp ../shared/damage_tracker.cpp ../shared/render_workers.cpp ../shared/input_script.cpp
-  ../shared/screenshot.cpp ../shared/text_shaper.cpp "${APP_LAYOUT}/assets.generated.c" "${APP_LAYOUT}/sounds.generated.c")
+  ../shared/screenshot.cpp ../shared/text_shaper.cpp "${APP_LAYOUT}/assets.generated.c" "${APP_LAYOUT}/sounds.generated.c"
+  "${APP_LAYOUT}/bundle.generated.c")
 target_compile_features(overdrive-ps4 PRIVATE cxx_std_20)
 target_compile_options(overdrive-ps4 PRIVATE -Wall -Wextra)
 target_include_directories(overdrive-ps4 PRIVATE ../shared ../desktop "${APP_GENERATED}" "${STB_IMAGE_DIR}" "${HUI_ROOT}/src" "${ER_ROOT}/engine/text" "${CURL_INCLUDE_DIR}" "${MBEDTLS_INCLUDE_DIR}" "${LIBARCHIVE_INCLUDE_DIR}")

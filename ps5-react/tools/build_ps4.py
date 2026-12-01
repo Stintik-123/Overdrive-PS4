@@ -52,6 +52,10 @@ def main():
     title = args.title_id or config["titleId"]
     app_layouts = layouts(config)
     layout_dirs = [layout_directory(generated, layout) for layout in app_layouts]
+    bundle_bytes = (layout_dirs[0] / "app.bundle.js").read_bytes()
+    (layout_dirs[0] / "bundle.generated.c").write_text(
+        "const char ps4_react_bundle[] = {" + ",".join(str(x) for x in bundle_bytes) + ",0};\n"
+        "const unsigned long ps4_react_bundle_length = sizeof ps4_react_bundle - 1;\n")
     env = dict(os.environ, OO_PS4_TOOLCHAIN=str(toolchain))
 
     configure = ["cmake", "-S", ROOT / "native/ps4", "-B", BUILD / "runtime",
