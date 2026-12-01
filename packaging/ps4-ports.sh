@@ -8,6 +8,14 @@ if [ -z "${OO_PS4_TOOLCHAIN:-}" ]; then
 fi
 toolchain="$(cd "$OO_PS4_TOOLCHAIN" && pwd)"
 sed -i 's/int ioctl(int, int, ...);/int ioctl(int, unsigned long, ...);/' "$toolchain/include/stropts.h"
+mkdir -p "$work"
+cat > "$work/kernel-stub.c" <<'EOF'
+int sceNetGetDnsInfo(void);
+int sceNetGetDnsInfo(void) { return -1; }
+EOF
+clang --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -isysroot "$toolchain" -isystem "$toolchain/include" \
+    -c -o "$work/kernel-stub.o" "$work/kernel-stub.c"
+llvm-ar rs "$toolchain/lib/libps4stub.a" "$work/kernel-stub.o"
 toolchain_file="$root/ps5-react/native/ps4/toolchain-openorbis.cmake"
 work="${PS4_PORTS_BUILD:-$root/ps5-react/.build/ps4-ports}"
 version="ps4-ports-v1 (zlib 1.3.1, xz 5.6.3, bzip2 1.0.8, zstd 1.5.6, mbedtls 3.6.2, curl 8.11.1, SDL-PS4 c3b571b, libarchive 3.7.7)"
