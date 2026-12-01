@@ -20,6 +20,21 @@ clang --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -isysroot "$toolcha
     -c -o "$work/kernel-stub.o" "$work/kernel-stub.c"
 llvm-ar rs "$toolchain/lib/libps4stub.a" "$work/kernel-stub.o"
 
+cat > "$toolchain/include/ps4abs.h" <<'EOF'
+#ifndef PS4_ABS_H
+#define PS4_ABS_H
+#ifdef __cplusplus
+extern "C" {
+#endif
+int abs(int);
+long labs(long);
+long long llabs(long long);
+#ifdef __cplusplus
+}
+#endif
+#endif
+EOF
+
 if [ -f "$toolchain/.ports-stamp" ] && [ "$(cat "$toolchain/.ports-stamp")" = "$version" ]; then
     echo "PS4 ports already installed ($version)"
     exit 0

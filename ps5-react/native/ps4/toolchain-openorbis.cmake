@@ -34,7 +34,7 @@ endif()
 
 set(OO_C_FLAGS "--target=x86_64-pc-freebsd12-elf -U__FreeBSD__ -U__FreeBSD_kernel__ -fPIC -funwind-tables -isysroot ${OO_PS4_TOOLCHAIN} -isystem ${OO_PS4_TOOLCHAIN}/include")
 set(CMAKE_C_FLAGS_INIT "${OO_C_FLAGS}")
-set(CMAKE_CXX_FLAGS_INIT "${OO_C_FLAGS} -isystem ${OO_PS4_TOOLCHAIN}/include/c++/v1")
+set(CMAKE_CXX_FLAGS_INIT "${OO_C_FLAGS} -isystem ${OO_PS4_TOOLCHAIN}/include/c++/v1 -include ${OO_PS4_TOOLCHAIN}/include/ps4abs.h")
 set(CMAKE_EXE_LINKER_FLAGS_INIT "-m elf_x86_64 -pie --script ${OO_PS4_TOOLCHAIN}/link.x --eh-frame-hdr -L${OO_PS4_TOOLCHAIN}/lib")
 set(CMAKE_C_LINK_EXECUTABLE "bash ${CMAKE_CURRENT_LIST_DIR}/link-wrap.sh <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES> -lc -lkernel -lc++ ${OO_PS4_TOOLCHAIN}/lib/libps4stub.a ${OO_PS4_TOOLCHAIN}/lib/crt1.o")
 set(CMAKE_CXX_LINK_EXECUTABLE "bash ${CMAKE_CURRENT_LIST_DIR}/link-wrap.sh <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES> -lc -lkernel -lc++ ${OO_PS4_TOOLCHAIN}/lib/libps4stub.a ${OO_PS4_TOOLCHAIN}/lib/crt1.o")
