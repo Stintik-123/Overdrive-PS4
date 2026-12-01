@@ -1,27 +1,46 @@
 # Copyright (C) 2026 half144 and PS5 React contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Additional attribution term: see LICENSE-ATTRIBUTION.
-# Cross-compilation to PS4 homebrew with the Open Orbis toolchain
-# (github.com/OpenOrbis/OpenOrbis-PS4-Toolchain). Set OO_PS4_TOOLCHAIN to its root and pass
-# this file with -DCMAKE_TOOLCHAIN_FILE. Ported libraries (SDL2, curl, libarchive, OpenSSL,
-# zlib, xz) are searched under the toolchain root first. The toolchain's own clang driver
-# carries the PS4 target; this file only pins compilers and search roots.
 if(DEFINED ENV{OO_PS4_TOOLCHAIN} AND NOT OO_PS4_TOOLCHAIN)
   set(OO_PS4_TOOLCHAIN "$ENV{OO_PS4_TOOLCHAIN}" CACHE PATH "Open Orbis toolchain root")
 endif()
 if(NOT OO_PS4_TOOLCHAIN)
-  message(FATAL_ERROR "OO_PS4_TOOLCHAIN must name the Open Orbis-PS4-Toolchain root (see docs/PS4.md)")
+  message(FATAL_ERROR "OO_PS4_TOOLCHAIN must name the OpenOrbis-PS4-Toolchain root (see docs/PS4.md)")
 endif()
+get_filename_component(OO_PS4_TOOLCHAIN "${OO_PS4_TOOLCHAIN}" ABSOLUTE CACHE)
 
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR x86_64)
-set(CMAKE_C_COMPILER "${OO_PS4_TOOLCHAIN}/bin/clang")
-set(CMAKE_CXX_COMPILER "${OO_PS4_TOOLCHAIN}/bin/clang++")
-set(CMAKE_AR "${OO_PS4_TOOLCHAIN}/bin/llvm-ar" CACHE FILEPATH "ar")
-set(CMAKE_RANLIB "${OO_PS4_TOOLCHAIN}/bin/llvm-ranlib" CACHE FILEPATH "ranlib")
-set(CMAKE_STRIP "${OO_PS4_TOOLCHAIN}/bin/llvm-strip" CACHE FILEPATH "strip")
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
-set(CMAKE_FIND_ROOT_PATH "${OO_PS4_TOOLCHAIN}" "${OO_PS4_TOOLCHAIN}/usr" "${OO_PS4_TOOLCHAIN}/lib")
+find_program(OO_CLANG clang)
+find_program(OO_LLD ld.lld)
+find_program(OO_LLVM_AR llvm-ar)
+find_program(OO_LLVM_RANLIB llvm-ranlib)
+find_program(OO_LLVM_STRIP llvm-strip)
+if(NOT OO_CLANG OR NOT OO_LLD)
+  message(FATAL_ERROR "clang and ld.lld are not on PATH; install LLVM separately (the Open Orbis release ships no compiler)")
+endif()
+set(CMAKE_C_COMPILER "${OO_CLANG}" CACHE FILEPATH "clang targeting the PS4 through flags")
+set(CMAKE_CXX_COMPILER "${OO_CLANG}" CACHE FILEPATH "clang targeting the PS4 through flags")
+if(OO_LLVM_AR)
+  set(CMAKE_AR "${OO_LLVM_AR}" CACHE FILEPATH "ar")
+endif()
+if(OO_LLVM_RANLIB)
+  set(CMAKE_RANLIB "${OO_LLVM_RANLIB}" CACHE FILEPATH "ranlib")
+endif()
+if(OO_LLVM_STRIP)
+  set(CMAKE_STRIP "${OO_LLVM_STRIP}" CACHE FILEPATH "strip")
+endif()
+
+set(OO_C_FLAGS "--target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -isysroot ${OO_PS4_TOOLCHAIN} -isystem ${OO_PS4_TOOLCHAIN}/include")
+set(CMAKE_C_FLAGS_INIT "${OO_C_FLAGS}")
+set(CMAKE_CXX_FLAGS_INIT "${OO_C_FLAGS} -isystem ${OO_PS4_TOOLCHAIN}/include/c++/v1")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-m elf_x86_64 -pie --script ${OO_PS4_TOOLCHAIN}/link.x --eh-frame-hdr -L${OO_PS4_TOOLCHAIN}/lib")
+set(CMAKE_C_LINK_EXECUTABLE "<CMAKE_LINKER> <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES>")
+set(CMAKE_CXX_LINK_EXECUTABLE "<CMAKE_LINKER> <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -o <TARGET> <LINK_LIBRARIES>")
+
+set(CMAKE_FIND_ROOT_PATH "${OO_PS4_TOOLCHAIN}")
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)

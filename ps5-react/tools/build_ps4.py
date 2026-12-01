@@ -36,8 +36,8 @@ def main():
     if not toolchain:
         raise SystemExit("Set OO_PS4_TOOLCHAIN to the Open Orbis-PS4-Toolchain root (docs/PS4.md)")
     toolchain = Path(toolchain).resolve()
-    if not (toolchain / "bin/clang").exists():
-        raise SystemExit(f"clang not found under {toolchain}; check the toolchain installation (docs/PS4.md)")
+    if shutil.which("clang") is None or shutil.which("ld.lld") is None:
+        raise SystemExit("clang and ld.lld must be on PATH; install LLVM separately (the Open Orbis release ships no compiler)")
     if args.video and not args.ffmpeg:
         raise SystemExit("--video needs --ffmpeg pointing at the PS4 FFmpeg port prefix")
 

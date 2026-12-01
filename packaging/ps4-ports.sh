@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -z "${OO_PS4_TOOLCHAIN:-}" ]; then
+    echo "error: set OO_PS4_TOOLCHAIN to the OpenOrbis-PS4-Toolchain root (see docs/PS4.md)" >&2
+    exit 1
+fi
+toolchain="$(cd "$OO_PS4_TOOLCHAIN" && pwd)"
+toolchain_file="$root/ps5-react/native/ps4/toolchain-openorbis.cmake"
+work="${PS4_PORTS_BUILD:-$root/ps5-react/.build/ps4-ports}"
+version="ps4-ports-v1 (zlib 1.3.1, xz 5.6.3, bzip2 1.0.8, zstd 1.5.6, mbedtls 3.6.2, curl 8.11.1, SDL-PS4 c3b571b, libarchive 3.7.7)"
+
+if [ -f "$toolchain/.ports-stamp" ] && [ "$(cat "$toolchain/.ports-stamp")" = "$version" ]; then
+    echo "PS4 ports already installed ($version)"
+    exit 0
+fi
+
+mkdir -p "$work/src"
+cd "$work/src"
+
+fetch() {
+    local name="$1" url="$2"
+    if [ ! -f "$name" ]; then
+        echo "downloading $name"
+        curl -fL --retry 3 -o "$name" "$url"
+    fi
+}
+
+extract() {
+    local name="$1" archive="$2"
+    if [ ! -d "$name" ]; then
+        tar -xzf "$archive"
+        test -d "$name" || { echo "error: archive $archive does not extract to $name" >&2; exit 1; }
+    fi
+}
+
+install_port() {
+    local source="$1" name="$2"
+    rm -rf "$work/build-$name"
+    cmake -S "$source" -B "$work/build-$name" -G Ninja \
+        -DCMAKE_TOOLCHAIN_FILE="$toolchain_file" \
+        -DOO_PS4_TOOLCHAIN="$toolchain" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX="$toolchain" \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DBUILD_SHARED_LIBS=OFF "${@:3}"
+    cmake --build "$work/build-$name" -j "${PS4_PORTS_JOBS:-$(nproc)}"
+    cmake --install "$work/build-$name"
+}
+
+fetch zlib-1.3.1.tar.gz https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz
+extract zlib-1.3.1 zlib-1.3.1.tar.gz
+install_port zlib-1.3.1 zlib
+
+fetch xz-5.6.3.tar.gz https://github.com/tukaani-project/xz/releases/download/v5.6.3/xz-5.6.3.tar.gz
+extract xz-5.6.3 xz-5.6.3.tar.gz
+install_port xz-5.6.3 xz -DXZ_TOOL_XZ=OFF -DXZ_TOOL_XZDEC=OFF -DXZ_TOOL_LZMADEC=OFF -DXZ_TOOL_SYMLINKS=OFF -DXZ_BUILD_TESTS=OFF -DXZ_THREADS=0
+
+fetch bzip2-1.0.8.tar.gz https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz
+extract bzip2-1.0.8 bzip2-1.0.8.tar.gz
+install_port bzip2-1.0.8 bzip2 -DENABLE_APP=OFF -DENABLE_TESTS=OFF -DENABLE_DOCS=OFF
+
+fetch zstd-1.5.6.tar.gz https://github.com/facebook/zstd/releases/download/v1.5.6/zstd-1.5.6.tar.gz
+extract zstd-1.5.6 zstd-1.5.6.tar.gz
+install_port zstd-1.5.6/build/cmake zstd -DZSTD_BUILD_PROGRAMS=OFF -DZSTD_BUILD_TESTS=OFF -DZSTD_MULTITHREAD_SUPPORT=OFF
+
+fetch mbedtls-3.6.2.tar.gz https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.gz
+extract mbedtls-3.6.2 mbedtls-3.6.2.tar.gz
+install_port mbedtls-3.6.2 mbedtls -DENABLE_PROGRAMS=OFF -DENABLE_TESTING=OFF -DUSE_SHARED_MBEDTLS_LIBRARY=OFF -DUSE_STATIC_MBEDTLS_LIBRARY=ON
+
+fetch curl-8.11.1.tar.gz https://github.com/curl/curl/releases/download/curl-8_11_1/curl-8.11.1.tar.gz
+extract curl-8.11.1 curl-8.11.1.tar.gz
+install_port curl-8.11.1 curl -DCURL_USE_OPENSSL=OFF -DCURL_USE_MBEDTLS=ON \
+    -DMBEDTLS_INCLUDE_DIRS="$toolchain/include" \
+    "-DMBEDTLS_LIBRARIES=$toolchain/lib/libmbedtls.a;$toolchain/lib/libmbedx509.a;$toolchain/lib/libmbedcrypto.a" \
+    -DCURL_USE_LIBPSL=OFF -DUSE_LIBSSH2=OFF -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON \
+    -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DUSE_NGHTTP2=OFF -DENABLE_ARES=OFF
+
+if [ ! -d SDL-PS4 ]; then
+    git clone -b ps4 --depth 1 https://github.com/bucanero/SDL-PS4.git SDL-PS4
+    git -C SDL-PS4 reset --hard c3b571b78a7d97d70c621d149b464ad80310788a
+fi
+install_port SDL-PS4 sdl2 -DSDL_SHARED=OFF -DSDL_STATIC=ON
+
+fetch libarchive-3.7.7.tar.gz https://github.com/libarchive/libarchive/releases/download/v3.7.7/libarchive-3.7.7.tar.gz
+extract libarchive-3.7.7 libarchive-3.7.7.tar.gz
+install_port libarchive-3.7.7 libarchive -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENABLE_CPIO=OFF \
+    -DENABLE_CAT=OFF -DENABLE_OPENSSL=OFF -DENABLE_XML2=OFF -DENABLE_EXPAT=OFF -DENABLE_ICONV=OFF \
+    -DENABLE_ACL=OFF -DENABLE_ATTR=OFF -DENABLE_AUDIT=OFF -DENABLE_LZ4=OFF -DENABLE_NETTLE=OFF \
+    -DENABLE_MBEDTLS=OFF
+
+test -f "$toolchain/lib/libz.a" -a -f "$toolchain/lib/liblzma.a" -a -f "$toolchain/lib/libbz2.a" \
+    -a -f "$toolchain/lib/libzstd.a" -a -f "$toolchain/lib/libmbedtls.a" -a -f "$toolchain/lib/libcurl.a" \
+    -a -f "$toolchain/lib/libSDL2.a" -a -f "$toolchain/lib/libarchive.a" \
+    || { echo "error: not every port installed its static library" >&2; exit 1; }
+
+mkdir -p "$work"
+printf '%s\n' "$version" > "$toolchain/.ports-stamp"
+echo "PS4 ports installed into $toolchain ($version)"

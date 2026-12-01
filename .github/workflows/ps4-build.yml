@@ -1,12 +1,10 @@
 name: ps4-build
 
-# Compiles the PS4 host with the Open Orbis toolchain and uploads the staging tree
-# (eboot.elf + app data). Nothing here is tested on a console: it only proves the
-# tree compiles and links. See docs/PS4.md.
 on:
   workflow_dispatch:
-  pull_request:
-    paths: ["ps5-react/native/ps4/**", "ps5-react/tools/build_ps4.py", "packaging/build-ps4.sh", ".github/workflows/ps4-build.yml"]
+  push:
+    branches: [main]
+    paths: ["ps5-react/native/**", "ps5-react/tools/build_ps4.py", "packaging/ps4-ports.sh", "packaging/build-ps4.sh", ".github/workflows/ps4-build.yml"]
 
 permissions:
   contents: read
@@ -23,7 +21,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build python3-venv zlib1g-dev pkg-config
+          sudo apt-get install -y cmake ninja-build clang lld llvm python3-venv pkg-config
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check -r ps5-react/requirements.txt
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
@@ -31,12 +29,27 @@ jobs:
         run: |
           gh release download v0.5.4 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p toolchain-llvm-18.tar.gz -D "$RUNNER_TEMP"
           mkdir -p "$HOME/oo" && tar -xzf "$RUNNER_TEMP/toolchain-llvm-18.tar.gz" -C "$HOME/oo"
-          ls "$HOME/oo"
-          echo "OO_PS4_TOOLCHAIN=$(find "$HOME/oo" -maxdepth 2 -name bin -type d -printf '%h\n' | head -1)" >> "$GITHUB_ENV"
+          test -f "$HOME/oo/OpenOrbis/PS4Toolchain/link.x" || { echo "unexpected toolchain layout" >&2; ls "$HOME/oo" "$HOME/oo/OpenOrbis" >&2; exit 1; }
+          echo "OO_PS4_TOOLCHAIN=$HOME/oo/OpenOrbis/PS4Toolchain" >> "$GITHUB_ENV"
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Cache the Open Orbis toolchain and the PS4 ports
+        uses: actions/cache@v4
+        with:
+          path: ~/oo
+          key: ps4-oo-${{ hashFiles('packaging/ps4-ports.sh') }}
+      - name: Build the PS4 ports
+        run: bash packaging/ps4-ports.sh
+      - name: Cache the pinned sources
+        uses: actions/cache@v4
+        with:
+          path: ps5-react/.deps
+          key: deps-${{ hashFiles('ps5-react/dependencies.lock.json') }}
       - name: Build
-        run: bash packaging/build-ps4.sh
+        run: |
+          printf 'var BUILD = { commit: "%s", built: "%s" };\n\nexport { BUILD };\n' \
+            "${GITHUB_SHA:0:7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > app/build.js
+          bash packaging/build-ps4.sh
       - uses: actions/upload-artifact@v4
         with:
           name: overdrive-ps4-staging

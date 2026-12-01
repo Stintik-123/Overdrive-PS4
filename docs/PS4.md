@@ -51,11 +51,16 @@ Target: Linux x86-64 (WSL2 also fine), or macOS for the desktop preview.
    ```sh
    export OO_PS4_TOOLCHAIN=/opt/OpenOrbis-PS4-Toolchain
    ```
-3. **Ported libraries** the PS4 host links against. Install (or build) the Open Orbis
-   ports of: **SDL2, libcurl (with OpenSSL TLS), libarchive (with xz, bzip2, zstd,
-   zlib), OpenSSL, zlib** — into the toolchain tree so `find_package` finds them under
-   `CMAKE_FIND_ROOT_PATH`. Verify the exact port names and versions against the toolchain
-   release you installed; this is the step most likely to need adjustment.
+3. **Ported libraries** the PS4 host links against: `bash packaging/ps4-ports.sh` builds
+   **zlib, xz, bzip2, zstd, mbedTLS, curl (TLS through mbedTLS), SDL2 (bucanero/SDL-PS4)
+   and libarchive** from pinned sources into the toolchain tree, where
+   `toolchain-openorbis.cmake` finds them. The script is idempotent: it skips itself when a
+   stamp matches, so a rebuilt toolchain needs one more run. Re-run it after changing
+   `OO_PS4_TOOLCHAIN`. LLVM is not part of the Open Orbis release: install `clang` and
+   `lld` separately and keep them on `PATH` (the script and the build check for both).
+   mbedTLS stands in for OpenSSL here: no maintained Open Orbis port of OpenSSL exists,
+   and the community ports (Apollo and friends) ship curl against mbedTLS; revisit if a
+   port appears.
 4. **Sanity check**: `npm run preview` must work before any PS4 build — it compiles the
    same shared sources the PS4 target uses.
 5. **Checks that need no toolchain**: before the first compile, plain Node runs the
