@@ -11,7 +11,6 @@ get_filename_component(OO_PS4_TOOLCHAIN "${OO_PS4_TOOLCHAIN}" ABSOLUTE CACHE)
 
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR x86_64)
-set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 find_program(OO_CLANG clang)
 find_program(OO_LLD ld.lld)
