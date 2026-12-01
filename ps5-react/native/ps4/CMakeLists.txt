@@ -68,4 +68,3 @@ target_link_libraries(overdrive-ps4 PRIVATE "${SDL2_LIBRARY}" "${CURL_LIBRARY}" 
 if(TARGET Threads::Threads)
   target_link_libraries(overdrive-ps4 PRIVATE Threads::Threads)
 endif()
-target_link_libraries(overdrive-ps4 PRIVATE c kernel c++ "${OO_PS4_TOOLCHAIN}/lib/crt1.o")
