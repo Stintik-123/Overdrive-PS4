@@ -255,7 +255,7 @@ struct Host {
         std::string step = line;
         std::replace(step.begin(), step.end(), ' ', ':');
         char error[160];
-        Control::reply(client, virtual_pad.apply(step, SDL_GetTicks64(), error, sizeof error) ? "ok" : std::string(error));
+        Control::reply(client, virtual_pad.apply(step, SDL_GetTicks(), error, sizeof error) ? "ok" : std::string(error));
       } else if (verb == "shot") {
         const bool full = arg.size() > 5 && arg.ends_with(" full");
         const std::string path = full ? arg.substr(0, arg.size() - 5) : arg;
@@ -273,13 +273,13 @@ struct Host {
   }
 
   bool play_script() {
-    const char* action = script.next(SDL_GetTicks64());
+    const char* action = script.next(SDL_GetTicks());
     if (!action) return true;
     if (log_frames) std::printf("[PS5-REACT] script: %s\n", action);
     if (!std::strcmp(action, "quit")) running = false;
     else if (VirtualPad::is_step(action)) {
       char error[160];
-      if (!virtual_pad.apply(action, SDL_GetTicks64(), error, sizeof error)) std::fprintf(stderr, "script: %s\n", error);
+      if (!virtual_pad.apply(action, SDL_GetTicks(), error, sizeof error)) std::fprintf(stderr, "script: %s\n", error);
     } else if (!std::strncmp(action, "shot:", 5)) {
       char path[PATH_MAX];
       const std::string name = std::string("/temp0/") + (action + 5) + ".bmp";
@@ -330,11 +330,11 @@ struct Host {
           if (code == button)
             action = repeats(mapped) ? hold(action_name(mapped), button) : action_name(mapped);
         }
-      } else if constexpr (SDL_VERSION_ATLEAST(2, 0, 14)) {
-        if ((event.type == SDL_CONTROLLERTOUCHPADDOWN || event.type == SDL_CONTROLLERTOUCHPADMOTION ||
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+      } else if ((event.type == SDL_CONTROLLERTOUCHPADDOWN || event.type == SDL_CONTROLLERTOUCHPADMOTION ||
                   event.type == SDL_CONTROLLERTOUCHPADUP) && event.ctouchpad.touchpad == 0 && event.ctouchpad.finger == 0) {
         if (!touch(event.type != SDL_CONTROLLERTOUCHPADUP, event.ctouchpad.x, event.ctouchpad.y)) return false;
-        }
+#endif
       } else if (event.type == SDL_CONTROLLERAXISMOTION) {
         const auto trigger = [&](bool& down, const char* name) {
           if (crossed(down, event.caxis.value / 32767.0f)) action = name;
