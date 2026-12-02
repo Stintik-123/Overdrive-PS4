@@ -86,6 +86,9 @@ bool crossed(bool& down, float travel) {
 }
 
 GamepadState read_gamepad(SDL_GameController* controller) {
+#if !SDL_VERSION_ATLEAST(2, 0, 14)
+#define SDL_CONTROLLER_BUTTON_TOUCHPAD -1
+#endif
   GamepadState state;
   constexpr int buttons[] = {
     SDL_CONTROLLER_BUTTON_DPAD_UP, SDL_CONTROLLER_BUTTON_DPAD_DOWN, SDL_CONTROLLER_BUTTON_DPAD_LEFT,
@@ -102,7 +105,7 @@ GamepadState read_gamepad(SDL_GameController* controller) {
     state.right_y = stick(controller, SDL_CONTROLLER_AXIS_RIGHTY);
     state.l2 = std::max(0.0f, SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT) / 32767.0f);
     state.r2 = std::max(0.0f, SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) / 32767.0f);
-    for (std::uint32_t i = 0; i < std::size(buttons); ++i)
+    for (std::uint32_t i = 0; i < sizeof(buttons) / sizeof(buttons[0]); ++i)
       if (buttons[i] >= 0 && SDL_GameControllerGetButton(controller, static_cast<SDL_GameControllerButton>(buttons[i])))
         state.buttons |= 1u << i;
     if (state.l2 > 0.5f) state.buttons |= 1u << 10;

@@ -6,7 +6,6 @@
 #include <mbedtls/entropy.h>
 #include <mbedtls/ctr_drbg.h>
 #include <mbedtls/md.h>
-#include <mbedtls/pkcs5.h>
 #include <mbedtls/sha256.h>
 #include <string.h>
 #include <new>
@@ -133,13 +132,54 @@ int PKCS5_PBKDF2_HMAC(const char *pass, int passlen, const unsigned char *salt,
                       int saltlen, int iter, const EVP_MD *digest, int keylen,
                       unsigned char *out) {
   (void)digest;
-  if (mbedtls_pkcs5_pbkdf2_sha256(reinterpret_cast<const unsigned char *>(pass),
-                                  passlen < 0 ? (pass ? static_cast<int>(strlen(pass)) : 0) : passlen,
-                                  salt, saltlen < 0 ? 0 : saltlen,
-                                  static_cast<uint32_t>(iter),
-                                  keylen < 0 ? 0 : keylen, out) == 0)
-    return 1;
-  return 0;
+  const mbedtls_md_info_t *info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+  if (!info || !pass || passlen < 0 || !salt || saltlen < 0 || keylen <= 0 || iter <= 0)
+    return 0;
+  mbedtls_md_context_t ctx;
+  mbedtls_md_init(&ctx);
+  if (mbedtls_md_setup(&ctx, info, 1) != 0) {
+    mbedtls_md_free(&ctx);
+    return 0;
+  }
+  if (mbedtls_md_hmac_starts(&ctx, reinterpret_cast<const unsigned char *>(pass),
+                             static_cast<size_t>(passlen)) != 0) {
+    mbedtls_md_free(&ctx);
+    return 0;
+  }
+  unsigned char u[32], t[32];
+  int block = 1;
+  int made = 0;
+  while (made < keylen) {
+    unsigned char counter[4] = {static_cast<unsigned char>(block >> 24),
+                                static_cast<unsigned char>(block >> 16),
+                                static_cast<unsigned char>(block >> 8),
+                                static_cast<unsigned char>(block)};
+    if (mbedtls_md_hmac_update(&ctx, salt, static_cast<size_t>(saltlen)) != 0 ||
+        mbedtls_md_hmac_update(&ctx, counter, 4) != 0 ||
+        mbedtls_md_hmac_finish(&ctx, u) != 0) {
+      mbedtls_md_free(&ctx);
+      return 0;
+    }
+    memcpy(t, u, sizeof t);
+    for (int i = 1; i < iter; i++) {
+      if (mbedtls_md_hmac_reset(&ctx) != 0 ||
+          mbedtls_md_hmac_update(&ctx, u, sizeof u) != 0 ||
+          mbedtls_md_hmac_finish(&ctx, u) != 0) {
+        mbedtls_md_free(&ctx);
+        return 0;
+      }
+      for (size_t j = 0; j < sizeof t; j++)
+        t[j] ^= u[j];
+    }
+    const int chunk = keylen - made < static_cast<int>(sizeof t) ? keylen - made : static_cast<int>(sizeof t);
+    memcpy(out + made, t, static_cast<size_t>(chunk));
+    made += chunk;
+    block++;
+  }
+  OPENSSL_cleanse(u, sizeof u);
+  OPENSSL_cleanse(t, sizeof t);
+  mbedtls_md_free(&ctx);
+  return 1;
 }
 
 unsigned char *SHA256(const unsigned char *data, size_t len, unsigned char *out) {

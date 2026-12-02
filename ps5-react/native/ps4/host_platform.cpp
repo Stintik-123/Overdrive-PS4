@@ -143,12 +143,16 @@ bool notify(const char* message, const char* sub_message) {
 bool open_url(const char*) { return false; }
 
 void set_light_bar(std::uint8_t r, std::uint8_t g, std::uint8_t b) {
+#if SDL_VERSION_ATLEAST(2, 0, 14)
   if (!controller || SDL_GameControllerSetLED(controller, r, g, b) != 0)
+#endif
     std::printf("[pad] light bar %u,%u,%u (no controller LED)\n", r, g, b);
 }
 
 void reset_light_bar() {
+#if SDL_VERSION_ATLEAST(2, 0, 14)
   if (!controller || SDL_GameControllerSetLED(controller, 0, 0, 64) != 0)
+#endif
     std::puts("[pad] light bar reset (no controller LED)");
 }
 
