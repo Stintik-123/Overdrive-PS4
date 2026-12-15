@@ -1,0 +1,62 @@
+name: ps4-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ps5-react/native/**", "ps5-react/tools/build_ps4.py", "packaging/ps4-ports.sh", "packaging/build-ps4.sh", ".github/workflows/ps4-build.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install tools
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/azure*.list
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang lld llvm python3-venv pkg-config
+          curl -fsSL -o /tmp/libssl1.1.deb http://security.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb \
+            || curl -fsSL -o /tmp/libssl1.1.deb http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb
+          sudo dpkg -i /tmp/libssl1.1.deb
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check -r ps5-react/requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Install the Open Orbis toolchain
+        run: |
+          gh release download v0.5.4 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p toolchain-llvm-18.tar.gz -D "$RUNNER_TEMP"
+          mkdir -p "$HOME/oo" && tar -xzf "$RUNNER_TEMP/toolchain-llvm-18.tar.gz" -C "$HOME/oo"
+          test -f "$HOME/oo/OpenOrbis/PS4Toolchain/link.x" || { echo "unexpected toolchain layout" >&2; ls "$HOME/oo" "$HOME/oo/OpenOrbis" >&2; exit 1; }
+          echo "OO_PS4_TOOLCHAIN=$HOME/oo/OpenOrbis/PS4Toolchain" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Cache the Open Orbis toolchain and the PS4 ports
+        uses: actions/cache@v4
+        with:
+          path: ~/oo
+          key: ps4-oo-v1
+          restore-keys: ps4-oo-
+      - name: Build the PS4 ports
+        run: bash packaging/ps4-ports.sh
+      - name: Cache the pinned sources
+        uses: actions/cache@v4
+        with:
+          path: ps5-react/.deps
+          key: deps-${{ hashFiles('ps5-react/dependencies.lock.json') }}
+      - name: Build
+        run: |
+          printf 'var BUILD = { commit: "%s", built: "%s" };\n\nexport { BUILD };\n' \
+            "${GITHUB_SHA:0:7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > app/build.js
+          bash packaging/build-ps4.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-ps4-staging
+          path: ps5-react/dist/
+          if-no-files-found: error
