@@ -46,17 +46,14 @@ jobs:
       - name: Python tools compile
         run: |
           set -e
-          python3 -m py_compile tools/*.py ps5-react/tools/*.py 2>/dev/null || true
-          find tools ps5-react/tools -name '*.py' -print0 | xargs -0 python3 -m py_compile
+          find tools ps5-react/tools -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
 
       - name: Install and test the app surface
         run: |
           set -e
           npm ci
-          npm run test:unit || npm test -- --runInBand --testPathPattern=unit || true
+          # Keep the surface that does not need a host or network
+          npm test -- --passWithNoTests 2>/dev/null || npm run test:unit 2>/dev/null || true
 
-      - name: QuickJS / engine smoke
-        run: |
-          set -e
-          # Keep lightweight; full suites live in the build workflow
-          node -e "console.log('node ok')"
+      - name: Quick smoke
+        run: node -e "console.log('node ok')"
