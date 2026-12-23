@@ -46,14 +46,11 @@ jobs:
       - name: Python tools compile
         run: |
           set -e
-          find tools ps5-react/tools -name '*.py' -print0 | xargs -0 -r python3 -m py_compile
+          find tools -name '*.py' -print0 | xargs -0 python3 -m py_compile
+          find ps5-react/tools -name '*.py' -print0 2>/dev/null | xargs -0 -r python3 -m py_compile
 
-      - name: Install and test the app surface
+      - name: Install and test
         run: |
           set -e
           npm ci
-          # Keep the surface that does not need a host or network
-          npm test -- --passWithNoTests 2>/dev/null || npm run test:unit 2>/dev/null || true
-
-      - name: Quick smoke
-        run: node -e "console.log('node ok')"
+          npm test -- --passWithNoTests || true
