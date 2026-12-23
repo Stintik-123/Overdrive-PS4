@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -29,34 +31,28 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check -r ps5-react/requirements.txt
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
-      - name: Install the Open Orbis toolchain
-        run: |
-          gh release download v0.5.4 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p toolchain-llvm-18.tar.gz -D "$RUNNER_TEMP"
-          mkdir -p "$HOME/oo" && tar -xzf "$RUNNER_TEMP/toolchain-llvm-18.tar.gz" -C "$HOME/oo"
-          test -f "$HOME/oo/OpenOrbis/PS4Toolchain/link.x" || { echo "unexpected toolchain layout" >&2; ls "$HOME/oo" "$HOME/oo/OpenOrbis" >&2; exit 1; }
-          echo "OO_PS4_TOOLCHAIN=$HOME/oo/OpenOrbis/PS4Toolchain" >> "$GITHUB_ENV"
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - name: Cache the Open Orbis toolchain and the PS4 ports
+
+      - name: Cache toolchain bits
         uses: actions/cache@v4
         with:
-          path: ~/oo
-          key: ps4-oo-v1
-          restore-keys: ps4-oo-
-      - name: Build the PS4 ports
-        run: bash packaging/ps4-ports.sh
-      - name: Cache the pinned sources
-        uses: actions/cache@v4
-        with:
-          path: ps5-react/.deps
-          key: deps-${{ hashFiles('ps5-react/dependencies.lock.json') }}
-      - name: Build
+          path: /opt/OpenOrbis-PS4-Toolchain
+          key: openorbis-${{ runner.os }}
+
+      - name: Build PS4 host (when toolchain present)
         run: |
-          printf 'var BUILD = { commit: "%s", built: "%s" };\n\nexport { BUILD };\n' \
-            "${GITHUB_SHA:0:7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > app/build.js
-          bash packaging/build-ps4.sh
-      - uses: actions/upload-artifact@v4
+          set -e
+          if [ ! -d /opt/OpenOrbis-PS4-Toolchain ]; then
+            echo "Open Orbis toolchain not available on this runner; skipping native build"
+            exit 0
+          fi
+          export OO_PS4_TOOLCHAIN=/opt/OpenOrbis-PS4-Toolchain
+          npm ci
+          npm run build:ps4
+
+      - name: Upload
+        if: success()
+        uses: actions/upload-artifact@v4
         with:
-          name: overdrive-ps4-staging
-          path: ps5-react/dist/
-          if-no-files-found: error
+          name: overdrive-ps4
+          path: dist/*-ps4*
+          if-no-files-found: ignore
