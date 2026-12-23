@@ -51,31 +51,35 @@ jobs:
       - name: Cache the downloaded sources
         uses: actions/cache@v4
         with:
-          path: |
-            ps5-react/deps
-            /tmp/oo-ps5-sdk
-          key: ps5-deps-${{ hashFiles('ps5-react/CMakeLists.txt', 'ps5-react/cmake/**') }}
+          path: ps5-react/.deps
+          key: deps-${{ hashFiles('ps5-react/dependencies.lock.json') }}
+
+      - name: Stamp the build
+        # app.log names the build that wrote it: a draft rebuilt with the same version is otherwise
+        # indistinguishable from the one before it. A local build keeps the committed "dev".
+        run: |
+          printf 'var BUILD = { commit: "%s", built: "%s" };\n\nexport { BUILD };\n' \
+            "${GITHUB_SHA:0:7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > app/build.js
+          cat app/build.js
 
       - name: Build
-        run: |
-          set -e
-          export OO_PS5_TOOLCHAIN="${OO_PS5_TOOLCHAIN:-}"
-          npm ci
-          npm run build
-          npm test
+        working-directory: ps5-react
+        run: python3 tools/build_ps5.py --app-dir "$GITHUB_WORKSPACE/app" --llvm /usr/bin
 
-      - name: Package the draft release
-        id: package
+      - name: Package
         run: |
-          set -e
-          title=$(node -p "require('./app/app.json').titleId || 'PPSA99058'")
-          ver=$(node -p "require('./package.json').version")
-          out="dist/${title}-ps5"
-          mkdir -p "$out"
-          # ... (keep original packaging steps from file)
+          sudo bash packaging/make-exfat.sh ps5-react/dist/PPSA99058 Overdrive.exfat OVERDRIVE
+          # The in-app updater fetches one name, for an image install: the image
+          # alone at the root of update.zip.
+          zip -q -X -j update.zip Overdrive.exfat
+          unzip -l update.zip
+          ls -l Overdrive.exfat update.zip ps5-react/dist/
 
-      - name: Upload artifact
+      - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: overdrive-ps5
-          path: dist/
+          name: Overdrive
+          path: |
+            Overdrive.exfat
+            update.zip
+            ps5-react/dist/
