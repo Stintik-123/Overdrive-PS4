@@ -27,9 +27,12 @@ jobs:
     env:
       CACHES: /home/runner/catalog-caches
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Check out (SHA-256 repo)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}"
+          git fetch -q --depth 1 origin main
+          git checkout -q FETCH_HEAD
 
       - uses: actions/setup-python@v5
         with:
